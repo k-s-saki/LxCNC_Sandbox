@@ -1,2 +1,2 @@
 # LxCNC_Sandbox
-LxCNCの実験プロジェクト (LxCNC=LinuxCNCのカスタマイズば）
+LxCNCの実験プロジェクト (LxCNC=LinuxCNCのカスタマイズ版）
