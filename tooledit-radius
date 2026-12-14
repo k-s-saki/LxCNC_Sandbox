@@ -1,0 +1,51 @@
+#!/bin/sh
+# tooledit-radius: radius-display variant of LinuxCNC tooledit.
+#
+# Usage (same as tooledit):
+#   tooledit-radius                      -> edits [EMCIO]TOOL_TABLE from $INI_FILE_NAME
+#   tooledit-radius [column ...] file    -> edits file
+#
+# AXIS launches TOOL_EDITOR as "<editor> <tool_table>" (no INI argument), and
+# linuxcnc exports INI_FILE_NAME, so both launch styles are supported.
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+SCRIPT="$HERE/tooledit-radius.tcl"
+
+if [ ! -r "$SCRIPT" ]; then
+    echo "tooledit-radius: cannot read $SCRIPT" >&2
+    exit 1
+fi
+
+if [ $# -ge 1 ]; then
+    exec wish "$SCRIPT" "$@"
+fi
+
+if [ -z "$INI_FILE_NAME" ] || [ ! -r "$INI_FILE_NAME" ]; then
+    echo "tooledit-radius: no file given and INI_FILE_NAME is not readable" >&2
+    exit 1
+fi
+
+# Read TOOL_TABLE from the [EMCIO] section of the INI file.
+TT=$(awk '
+    /^[ \t]*\[/ { insec = (tolower($0) ~ /^[ \t]*\[emcio\]/); next }
+    insec && tolower($0) ~ /^[ \t]*tool_table[ \t]*=/ {
+        v = $0
+        sub(/^[^=]*=/, "", v)
+        sub(/[ \t]*[;#].*$/, "", v)
+        gsub(/^[ \t]+|[ \t]+$/, "", v)
+        print v
+        exit
+    }' "$INI_FILE_NAME")
+
+if [ -z "$TT" ]; then
+    echo "tooledit-radius: [EMCIO]TOOL_TABLE not found in $INI_FILE_NAME" >&2
+    exit 1
+fi
+
+# Relative paths in the INI are relative to the INI file's directory.
+case "$TT" in
+    /*) ;;
+    *) TT="$(dirname "$INI_FILE_NAME")/$TT" ;;
+esac
+
+exec wish "$SCRIPT" "$TT"

@@ -1,0 +1,3 @@
+# KB AXIS3 SIM: SDINNOVATION SIDE-KEYBOARD (Koolertron 4x4+ダイヤル3, USB 0816:2475)
+# LinuxCNC の hal_input がユーザー s123 の権限でこのキーパッドを読めるようにする。
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="0816", ATTRS{idProduct}=="2475", OWNER="s123", MODE="0600"

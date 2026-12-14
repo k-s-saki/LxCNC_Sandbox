@@ -1,0 +1,10 @@
+# Python のキャッシュ
+__pycache__/
+*.pyc
+
+# 配置スクリプト (setup/install.sh) が作る退避フォルダ
+.setup-backup/
+
+# 手動バックアップ (axis.bak-before-*, axis_9axis.ini.bak-* など)
+*.bak
+*.bak-*

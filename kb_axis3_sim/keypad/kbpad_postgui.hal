@@ -1,0 +1,55 @@
+# KB AXIS3 SIM: キーパッド (4x4 + ダイヤル3) の配線。POSTGUI_HALFILE として読む
+# (halui と AXIS のピンが出来てから接続する必要があるため)。
+# 割り当ては keypad/keymap.ini (learn_keys.py で作る)。
+
+loadusr -Wn kbpad python3 [KEYPAD]DIR/kbpad.py [KEYPAD]DIR/keymap.ini [KEYPAD]JOG_SCALES
+
+# ---- 1行目: サイクルスタート / 一時停止 / 停止 / 非常停止 ----
+net kb-run          kbpad.run          => halui.program.run
+net kb-resume       kbpad.resume       => halui.program.resume
+net kb-is-paused    halui.program.is-paused => kbpad.is-paused
+net kb-pause        kbpad.pause        => halui.program.pause
+net kb-stop         kbpad.stop         => halui.program.stop
+net kb-estop        kbpad.estop        => halui.estop.activate
+
+# ---- 2行目: 全軸原点復帰 / 軸選択 X Y Z ----
+# 原点復帰前は関節(joint)、後は軸(axis)でハンドル送りするので両方選ぶ (trivkins: X=0 Y=1 Z=2)
+net kb-home-all     kbpad.home-all     => halui.home-all
+net kb-select-x     kbpad.select-x     => halui.axis.x.select halui.joint.0.select
+net kb-select-y     kbpad.select-y     => halui.axis.y.select halui.joint.1.select
+net kb-select-z     kbpad.select-z     => halui.axis.z.select halui.joint.2.select
+
+# ---- 3行目: MDI / 再読込 / 表示リセット / ブロックスキップ ----
+net kb-mdi          kbpad.mdi          => halui.mode.mdi
+net kb-reload       kbpad.reload       => axisui.kb-reload
+net kb-view-reset   kbpad.view-reset   => axisui.kb-view-reset
+net kb-bd-on        kbpad.block-delete-on  => halui.program.block-delete.on
+net kb-bd-off       kbpad.block-delete-off => halui.program.block-delete.off
+net kb-bd-is-on     halui.program.block-delete.is-on => kbpad.block-delete-is-on
+
+# ---- 4行目: 予備 (kbpad.spare1..4 は未接続) ----
+
+# ---- ダイヤル1: 送り速度オーバーライド (押し込みで 100%) ----
+setp halui.feed-override.direct-value 0
+setp halui.feed-override.count-enable 1
+setp halui.feed-override.scale [KEYPAD]OVERRIDE_STEP
+net kb-dial1        kbpad.dial1-counts => halui.feed-override.counts
+net kb-dial1-press  kbpad.dial1-press  => halui.feed-override.reset
+
+# ---- ダイヤル2: スピンドル速度オーバーライド (押し込みで 100%) ----
+setp halui.spindle.0.override.direct-value 0
+setp halui.spindle.0.override.count-enable 1
+setp halui.spindle.0.override.scale [KEYPAD]OVERRIDE_STEP
+net kb-dial2        kbpad.dial2-counts => halui.spindle.0.override.counts
+net kb-dial2-press  kbpad.dial2-press  => halui.spindle.0.override.reset
+
+# ---- ダイヤル3: 手動ハンドル送り (選択中の軸を 1クリック = jog-scale mm 動かす) ----
+net kb-dial3        kbpad.dial3-counts => axis.x.jog-counts axis.y.jog-counts axis.z.jog-counts joint.0.jog-counts joint.1.jog-counts joint.2.jog-counts
+net kb-jog-scale    kbpad.jog-scale    => axis.x.jog-scale axis.y.jog-scale axis.z.jog-scale joint.0.jog-scale joint.1.jog-scale joint.2.jog-scale axisui.kb-jog-scale
+net kb-x-selected   halui.axis.x.is-selected  => axis.x.jog-enable
+net kb-y-selected   halui.axis.y.is-selected  => axis.y.jog-enable
+net kb-z-selected   halui.axis.z.is-selected  => axis.z.jog-enable
+net kb-j0-selected  halui.joint.0.is-selected => joint.0.jog-enable
+net kb-j1-selected  halui.joint.1.is-selected => joint.1.jog-enable
+net kb-j2-selected  halui.joint.2.is-selected => joint.2.jog-enable
+net kb-connected    kbpad.connected    => axisui.kb-connected
